@@ -1,0 +1,25 @@
+# build output
+out/
+obj/
+build/
+dist/
+x64/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.iobj
+*.ipdb
+*.res
+*.lib
+!third_party/detours/detours.lib
+*.log
+*.tlog
+
+# editors / tools
+.vs/
+.vscode/
+*.user
+*.suo
+__pycache__/
+*.pyc
