@@ -24,10 +24,12 @@ import zstandard
 # Stock resources the tools build didn't patch (the user-actions canvas) come from the game's own packages.
 os.environ.setdefault('ECHOVR_GAME', r"C:\Oculus\Games\Software\Software\ready-at-dawn-echo-arena")
 HERE = Path(__file__).resolve().parent.parent
-DOOM = Path(r"J:\EchoVR-Tools-Launcher\Doom-on-EchoVR")
+# Sibling checkouts (override with DOOM_ON_ECHOVR / ECHOVR_MAP_EDITOR): the canvas tools and the authoring helpers.
+DOOM = Path(os.environ.get('DOOM_ON_ECHOVR', HERE.parent.parent / 'Doom-on-EchoVR'))
+MAP_EDITOR = Path(os.environ.get('ECHOVR_MAP_EDITOR', HERE.parent.parent / 'EchoVR-Map-Editor'))
 TABLET = DOOM / 'EchoVr-Tablet-Probing'
 sys.path.insert(0, str(TABLET))
-sys.path.insert(0, r"J:\EchoVR-Tools-Launcher\EchoVR-Map-Editor\echo_editor\vendor\authoring")
+sys.path.insert(0, str(MAP_EDITOR / 'echo_editor' / 'vendor' / 'authoring'))
 sys.path.insert(0, r"J:\EchoVR-Tools-Launcher\lone_echo_blender\scripts")
 import echovr_pkg as P  # noqa: E402
 from echovr_patch import ManifestFile  # noqa: E402
