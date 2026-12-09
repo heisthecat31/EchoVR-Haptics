@@ -922,7 +922,13 @@ static void start(HMODULE self) {
     self_module = self;
     exe = reinterpret_cast<P>(GetModuleHandleW(nullptr));
 #ifdef ECHOCOMBAT_LOG
+#ifdef ECHOTABLET_NEVR
+    // nEVR: <nevr\echovr>\plugins\EchoTablet.dll -> <nevr\echovr>\_local\echoCombatBetaLogs\EchoTablet.log
+    // (3 folders up would land in %LOCALAPPDATA% itself)
+    EchoCombatLogPath(self, 1, "EchoTablet.log", log_path, sizeof log_path);
+#else
     EchoCombatLogPath(self, 3, "EchoTablet.log", log_path, sizeof log_path);
+#endif
 #endif
     if (GetModuleHandleW(L"EchoTabletTrainer.dll")) { log("EchoTabletTrainer.dll is loaded too: EchoTablet stays off"); return; }
     auto nt = reinterpret_cast<IMAGE_NT_HEADERS64 *>(exe + at<unsigned>(exe, 0x3c));

@@ -28,7 +28,7 @@ cl.exe /nologo /O2 /MT /EHsc /permissive- /std:c++20 /W3 /D_CRT_SECURE_NO_WARNIN
 if %ERRORLEVEL% neq 0 exit /b %ERRORLEVEL%
 rc.exe /nologo /fo build\nevr\obj\echotablet.res plugin\echotablet.rc
 if %ERRORLEVEL% neq 0 exit /b %ERRORLEVEL%
-cl.exe /nologo /DECHOTABLET_NEVR /LD /MT /O2 /EHa /W3 /std:c++17 /I%DETOURS% /Iplugin /I"%NEVRSDK%" /Fobuild\nevr\obj\ /Fe"build\nevr\EchoTablet.dll" plugin\echotablet.cpp plugin\haptics\patches.cpp plugin\haptics\desktop_eye.cpp build\nevr\obj\echotablet.res %DETOURS%\detours.lib
+cl.exe /nologo /DECHOTABLET_NEVR %EXTRA% /LD /MT /O2 /EHa /W3 /std:c++17 /I%DETOURS% /Iplugin /I"%NEVRSDK%" /Fobuild\nevr\obj\ /Fe"build\nevr\EchoTablet.dll" plugin\echotablet.cpp plugin\haptics\patches.cpp plugin\haptics\desktop_eye.cpp build\nevr\obj\echotablet.res %DETOURS%\detours.lib
 if %ERRORLEVEL% neq 0 exit /b %ERRORLEVEL%
 del /q build\nevr\*.exp build\nevr\*.lib 2>nul
 echo Built build\nevr\EchoTablet.dll

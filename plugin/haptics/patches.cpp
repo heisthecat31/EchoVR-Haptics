@@ -440,11 +440,20 @@ static void InstallSettingsHook() {
     unsigned char* base = (unsigned char*)GetModuleHandleW(nullptr);
     unsigned char* readSection = base + RVA_READ_SETTINGS_SECTION;
     unsigned char* getFloat = base + RVA_CJSON_GET_FLOAT;
+    // CJson_GetFloat is only called, never hooked by us: nEVR (arena rules override) detours it, so its
+    // first bytes may be a jmp (E9 rel32 / FF 25 abs) instead of the stock prologue. Calling through
+    // that detour is fine (it only changes arena-rule reads).
+    bool getFloatStock = memcmp(getFloat, PROLOGUE_CJSON_GET_FLOAT, sizeof(PROLOGUE_CJSON_GET_FLOAT)) == 0;
+    bool getFloatDetoured = getFloat[0] == 0xE9 || (getFloat[0] == 0xFF && getFloat[1] == 0x25);
     if (memcmp(readSection, PROLOGUE_READ_SETTINGS_SECTION, sizeof(PROLOGUE_READ_SETTINGS_SECTION)) != 0 ||
-        memcmp(getFloat, PROLOGUE_CJSON_GET_FLOAT, sizeof(PROLOGUE_CJSON_GET_FLOAT)) != 0) {
-        Log("echovr.exe isn't the expected build: settings hook skipped, menu changes won't be saved");
+        !(getFloatStock || getFloatDetoured)) {
+        Log("echovr.exe isn't the expected build: settings hook skipped, menu changes won't be saved "
+            "(ReadSettingsSection %s, CJson_GetFloat %s)",
+            memcmp(readSection, PROLOGUE_READ_SETTINGS_SECTION, sizeof(PROLOGUE_READ_SETTINGS_SECTION)) ? "differs" : "ok",
+            getFloatStock ? "ok" : getFloatDetoured ? "detoured" : "differs");
         return;
     }
+    if (getFloatDetoured) Log("CJson_GetFloat is detoured by another module (nEVR): calling through it");
     LONG rc;
     {
         std::lock_guard<std::mutex> lock(g_DetourMutex);
