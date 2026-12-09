@@ -1,0 +1,5 @@
+// EchoTablet.dll's embedded files (paths relative to the EchoTablet folder, where the build runs).
+// 301: tools/build_tablet.py -> assets/echotablet.pak (the tablet pages)
+// 302: plugin/music/worker.cpp -> obj/music/MusicWorker.exe (the MUSIC tab's media worker)
+301 RCDATA "assets\echotablet.pak"
+302 RCDATA "obj\music\MusicWorker.exe"

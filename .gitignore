@@ -1,0 +1,8 @@
+obj/
+out/
+build/
+dist/
+*.exp
+*.lib
+!third_party/detours/*.lib
+__pycache__/
