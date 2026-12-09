@@ -62,7 +62,7 @@ Needs Visual Studio's C++ tools (x64) and Python 3.
 ```
 build_echotablet.bat                    REM plugin-loader build -> out\EchoTablet.dll
 build_echotablet_nevr.bat               REM nEVR build -> build\nevr\EchoTablet.dll
-python -I tools\make_release.py 1.0.0   REM release zips -> dist\
+python -I tools\make_release.py 1.0.1   REM release zips -> dist\
 ```
 
 Both builds compile `MusicWorker.exe` first and embed it in the DLL. Set `EXTRA=/DECHOCOMBAT_LOG` before

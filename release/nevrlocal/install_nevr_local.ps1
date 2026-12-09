@@ -16,7 +16,7 @@ An EchoVR-Haptics entry is taken out (turned off in the launcher): it is built i
 
 Usage (PowerShell), with the pack zip next to this script:
   powershell -ExecutionPolicy Bypass -File install_nevr_local.ps1
-  ... -Pack EchoTablet-nevr-1.0.0.zip -Root <nevr root> -LauncherRoot <launcher nevr folder>
+  ... -Pack EchoTablet-nevr-<version>.zip -Root <nevr root> -LauncherRoot <launcher nevr folder>
   ... -Uninstall      (removes EchoTablet and its entries again)
 #>
 param(

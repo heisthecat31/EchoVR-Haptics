@@ -9,7 +9,7 @@ Templates: release/ (README version lines say 1.0.0 -> replaced with <v>). Refus
 import os, shutil, sys, zipfile
 
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-v = sys.argv[1] if len(sys.argv) > 1 else "1.0.0"
+v = sys.argv[1] if len(sys.argv) > 1 else "1.0.1"
 R, D = os.path.join(here, "release"), os.path.join(here, "dist")
 
 

@@ -958,7 +958,7 @@ static void start(HMODULE self) {
 #include <nevr/plugin_interface.h>
 
 NEVR_PLUGIN_API NvrPluginInfo NvrPluginGetInfo(void) {
-    return { "EchoTablet", "Arm tablet MUSIC / TOOLS pages, per-player volume, haptics, FOV and desktop eye", 1, 0, 0 };
+    return { "EchoTablet", "Arm tablet MUSIC / TOOLS pages, per-player volume, haptics, FOV and desktop eye", 1, 0, 1 };
 }
 NEVR_PLUGIN_API uint32_t NvrPluginGetApiVersion(void) { return NEVR_PLUGIN_API_VERSION; }
 NEVR_PLUGIN_API uint32_t NvrPluginGetCapabilities(void) {
