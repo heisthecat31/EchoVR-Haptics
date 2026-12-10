@@ -9,7 +9,8 @@ page. It replaces the older `EchoVR-Haptics.dll`; don't install both.
   in Windows' media controls. PREV / PLAY-PAUSE / NEXT, that app's volume, and a chip to switch between playing
   apps. The media work runs in a small helper, `MusicWorker.exe`, which is built into the DLL and unpacked to
   `%LOCALAPPDATA%\EchoTablet\music` the first time the tab opens.
-- **TOOLS**: Personal Disc on/off and the Goalie trainer (needs Personal Disc v3.0.1's scripts).
+- **TOOLS**: Personal Disc on/off and the Goalie trainer. These need [Personal Disc Everywhere](https://github.com/nmdurkee/EchoVR-Personal-Disc-Everywhere) v3.0.1
+  by nmdurkee; the nEVR installer puts it in for you.
 - **Per-player volume**: lobby list → a player → **VOLUME**. QUIETER / LOUDER for that player, 0–200 % in 10 %
   steps (0 % is silent). It only changes what you hear. Levels are saved per player name in `EchoTablet.ini`
   next to the DLL. Above 100 %, the game's own voice limiter still caps loud speech.
@@ -43,6 +44,10 @@ In each one it:
 - turns local plugins on in `config.yaml` and lists EchoTablet with `early: true`, keeping your other plugins;
 - adds EchoTablet to the launcher's `launcher-mods.json`, so it shows on the Mods page;
 - turns off an old `EchoVR-Haptics` entry.
+
+It also puts [Personal Disc Everywhere](https://github.com/nmdurkee/EchoVR-Personal-Disc-Everywhere) v3.0.1's two scripts into each game copy nEVR runs
+(`<game>in\win10\scripts`, e.g. under `C:\EchoVRersions\<version>`), keeping the game's own as
+`<name>.echotablet-original`. If the launcher repairs or updates the game, run the installer again.
 
 It backs up `config.yaml` and `launcher-mods.json` first. To remove the mod, run `install_nevr_local.bat -Uninstall`
 from a command prompt in that folder.
@@ -103,3 +108,8 @@ elsewhere. It reads stock resources from the game folder in `ECHOVR_GAME` (defau
 
 - Haptics: `EchoTablet-Haptics.log` next to the DLL.
 - Logging builds only: `<game>\_local\echoCombatBetaLogs\EchoTablet.log`.
+
+## Credits
+
+- Personal disc: [EchoVR Personal Disc Everywhere](https://github.com/nmdurkee/EchoVR-Personal-Disc-Everywhere) by nmdurkee. EchoTablet's TOOLS page
+  (Personal Disc on/off, Goalie trainer) is built on its v3.0.1 scripts, which the nEVR release ships and installs.
