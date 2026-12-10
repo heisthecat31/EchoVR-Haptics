@@ -1,5 +1,7 @@
 <#
-Installs EchoTablet (one nEVR plugin) for the current Windows user, into every nEVR it finds:
+Installs EchoTablet, or with -Plugin EchoVR-Haptics the haptics-only build (haptics, FOV, desktop eye and their
+settings page, no tablet), for the current Windows user, into every nEVR it finds. The two are one or the other:
+installing one turns the other off. Personal Disc (below) comes with EchoTablet only.
 
   %LOCALAPPDATA%\nevr\echovr                      nEVR started directly
   %LOCALAPPDATA%\EchoVR_Launcher\nevr\<version>\  each Echo VR launcher version
@@ -12,7 +14,8 @@ In each one:
                        same as the launcher's Mods page "add from disk": the launcher lists it at every start
 
 config.yaml is merged: other sections and other plugins stay; our entry is replaced. Backups are kept.
-An EchoVR-Haptics entry is taken out (turned off in the launcher): it is built into EchoTablet.dll.
+An EchoVR-Haptics entry is taken out (turned off in the launcher): it is built into EchoTablet.dll. With
+-Plugin EchoVR-Haptics it is the other way round: EchoVR-Haptics.dll goes in and an EchoTablet entry is taken out.
 
 Personal Disc v3.0.1 (the tablet's personal disc / goalie need it): its two scripts go into each game copy nEVR
 runs (bin\win10\scripts, found from nevr-install.txt, structure.json and nevr-root.json). The game's own scripts
@@ -24,6 +27,8 @@ Usage (PowerShell), with the pack zip next to this script:
   ... -Uninstall      (removes EchoTablet and its entries again)
 #>
 param(
+    [ValidateSet("EchoTablet", "EchoVR-Haptics")]
+    [string]$Plugin = "EchoTablet",
     [string]$Pack = "",
     [string]$Root = (Join-Path $env:LOCALAPPDATA "nevr\echovr"),
     [string]$LauncherRoot = (Join-Path $env:LOCALAPPDATA "EchoVR_Launcher\nevr"),
@@ -33,10 +38,13 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Name = "EchoTablet"
-$Dll = "EchoTablet.dll"
-$Ini = "EchoTablet.ini"
-$Superseded = @("EchoVR-Haptics.dll")     # built into EchoTablet.dll: its entries go
+$Name = $Plugin
+$Dll = "$Plugin.dll"
+$Tablet = $Plugin -eq "EchoTablet"
+$Ini = if ($Tablet) { "EchoTablet.ini" } else { "" }
+# One or the other (both hook the same haptics / FOV / settings code): the other one's entries go.
+$Superseded = if ($Tablet) { @("EchoVR-Haptics.dll") } else { @("EchoTablet.dll") }
+$Other = if ($Tablet) { "EchoVR-Haptics" } else { "EchoTablet" }
 $Ours = @($Dll) + $Superseded
 $Utf8 = New-Object Text.UTF8Encoding $false
 $stamp = Get-Date -Format yyyyMMdd-HHmmss
@@ -63,19 +71,21 @@ if (-not $IgnoreRunning -and (Get-Process echovr, echovr_openxr -ErrorAction Sil
 $tmp = $null
 if (-not $Uninstall) {
     if (-not $Pack) {
-        $Pack = Get-ChildItem $here -Filter "EchoTablet-nevr-*.zip" | Sort-Object LastWriteTime -Descending |
+        $Pack = Get-ChildItem $here -Filter "$Name-nevr-*.zip" | Sort-Object LastWriteTime -Descending |
             Select-Object -First 1 -ExpandProperty FullName
     }
-    if (-not $Pack -or -not (Test-Path $Pack)) { Fail "no EchoTablet pack zip (put EchoTablet-nevr-<version>.zip next to this script, or pass -Pack)." }
+    if (-not $Pack -or -not (Test-Path $Pack)) { Fail "no $Name pack zip (put $Name-nevr-<version>.zip next to this script, or pass -Pack)." }
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ("echotablet-" + [guid]::NewGuid())
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $Pack), $tmp)
-    if (-not (Test-Path (Join-Path $tmp "plugins\$Dll"))) { Fail "$Pack has no plugins\${Dll}: not an EchoTablet nEVR pack." }
+    if (-not (Test-Path (Join-Path $tmp "plugins\$Dll"))) { Fail "$Pack has no plugins\${Dll}: not a $Name nEVR pack." }
     $Sha = (Get-FileHash -Algorithm SHA256 (Join-Path $tmp "plugins\$Dll")).Hash.ToLower()
-    foreach ($n in "351c49438bd38225.dll", "38965d90a823f03f.dll") {
-        if (-not (Test-Path (Join-Path $tmp "personaldisc\$n"))) { Fail "$Pack has no personaldisc\${n}: use the full EchoTablet nEVR pack." }
+    if ($Tablet) {
+        foreach ($n in "351c49438bd38225.dll", "38965d90a823f03f.dll") {
+            if (-not (Test-Path (Join-Path $tmp "personaldisc\$n"))) { Fail "$Pack has no personaldisc\${n}: use the full EchoTablet nEVR pack." }
+        }
     }
-    $m = Select-String -Path (Join-Path $tmp "README.txt") -Pattern '^EchoTablet (\S+)' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $m = Select-String -Path (Join-Path $tmp "README.txt") -Pattern ('^' + [regex]::Escape($Name) + ' (\S+)') -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($m) { $ver = $m.Matches[0].Groups[1].Value }
 }
 
@@ -225,24 +235,27 @@ try {
         } else {
             New-Item -ItemType Directory -Force $plugins | Out-Null
             Copy-Item -Force (Join-Path $tmp "plugins\$Dll") $plugins
-            $iniDest = Join-Path $plugins $Ini
-            if (-not (Test-Path $iniDest)) { Copy-Item (Join-Path $tmp "plugins\$Ini") $iniDest }   # keep existing levels
+            if ($Ini) {
+                $iniDest = Join-Path $plugins $Ini
+                if (-not (Test-Path $iniDest)) { Copy-Item (Join-Path $tmp "plugins\$Ini") $iniDest }   # keep existing levels
+            }
         }
         $dropped = Merge-Config (Join-Path $t.Dir "config.yaml") (-not $t.Launcher)
         if ($t.Launcher) { Merge-LauncherMods $t.Dir }
         $kind = if ($t.Launcher) { "launcher version $(Split-Path -Leaf $t.Dir)" } else { "nEVR" }
         if ($Uninstall) {
-            Write-Host "EchoTablet removed from $kind ($($t.Dir)); EchoTablet.ini kept, local plugins stay on." -ForegroundColor Green
+            $kept = if ($Ini) { "; $Ini kept" } else { "" }
+            Write-Host "$Name removed from $kind ($($t.Dir))$kept, local plugins stay on." -ForegroundColor Green
         } else {
-            Write-Host "EchoTablet $ver installed in $kind ($($t.Dir))" -ForegroundColor Green
-            Write-Host "  plugins\: $Dll (+ $Ini), config.yaml: local plugins on, EchoTablet listed"
-            if ($t.Launcher) { Write-Host "  launcher-mods.json: EchoTablet added as a mod from disk (on)" }
-            if ($dropped) { Write-Host "  EchoVR-Haptics' entry was taken out: it is built into EchoTablet.dll" }
+            Write-Host "$Name $ver installed in $kind ($($t.Dir))" -ForegroundColor Green
+            $withIni = if ($Ini) { " (+ $Ini)" } else { "" }
+            Write-Host "  plugins\: $Dll$withIni, config.yaml: local plugins on, $Name listed"
+            if ($t.Launcher) { Write-Host "  launcher-mods.json: $Name added as a mod from disk (on)" }
+            if ($dropped) { Write-Host "  $Other's entry was taken out: only one of $Name and $Other can be on" }
         }
     }
-    $bins = @(Game-Bins)
-    if ($bins.Count -eq 0) { Write-Host "Personal Disc: no nEVR game folder found (pass -GameBin <game>\bin\win10)." -ForegroundColor Yellow }
-    foreach ($b in $bins) {
+    $bins = if ($Tablet) { @(Game-Bins) } else { @() }
+    if ($Tablet -and $bins.Count -eq 0) { Write-Host "Personal Disc: no nEVR game folder found (pass -GameBin <game>\bin\win10)." -ForegroundColor Yellow }    foreach ($b in $bins) {
         try {
             $r = Install-PersonalDisc $b
             Write-Host "Personal Disc v3.0.1 in ${b}: $r" -ForegroundColor Green
@@ -251,4 +264,4 @@ try {
         }
     }
 } finally { if ($tmp) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue } }
-if (-not $Uninstall) { Write-Host "Start Echo VR (directly with nEVR, or from the launcher: EchoTablet is on its Mods page)." }
+if (-not $Uninstall) { Write-Host "Start Echo VR (directly with nEVR, or from the launcher: $Name is on its Mods page)." }

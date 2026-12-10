@@ -1,7 +1,8 @@
 # EchoTablet
 
 One Echo VR (PC) mod, `EchoTablet.dll`, that adds extra pages to the arm tablet and a haptics / view settings
-page. It replaces the older `EchoVR-Haptics.dll`; don't install both.
+page. If you only want the haptics / view settings, there is a haptics-only build, `EchoVR-Haptics.dll` (no
+tablet). Install one or the other, not both.
 
 ## Features
 
@@ -26,7 +27,17 @@ Quest it does nothing.
 
 ## Install
 
-Download a release zip. There are two kinds.
+Download a release zip. There are four:
+
+| Zip | What |
+| --- | --- |
+| `EchoTablet-<version>-nevrlocal.zip` | everything (tablet + haptics), for nEVR |
+| `EchoTablet-<version>.zip` | everything (tablet + haptics), for a plugin loader |
+| `EchoVR-Haptics-<version>-nevrlocal.zip` | haptics / FOV / desktop eye only, for nEVR |
+| `EchoVR-Haptics-<version>.zip` | haptics / FOV / desktop eye only, for a plugin loader |
+
+The haptics-only zips install the same way as the EchoTablet ones below (`EchoVR-Haptics.dll` instead of
+`EchoTablet.dll`, no `.ini`, no Personal Disc). Each nEVR installer turns the other plugin off.
 
 ### nEVR (direct start or the Echo VR launcher): `EchoTablet-<version>-nevrlocal.zip`
 
@@ -46,7 +57,7 @@ In each one it:
 - turns off an old `EchoVR-Haptics` entry.
 
 It also puts [Personal Disc Everywhere](https://github.com/nmdurkee/EchoVR-Personal-Disc-Everywhere) v3.0.1's two scripts into each game copy nEVR runs
-(`<game>in\win10\scripts`, e.g. under `C:\EchoVRersions\<version>`), keeping the game's own as
+(`<game>\bin\win10\scripts`, e.g. under `C:\EchoVR\versions\<version>`), keeping the game's own as
 `<name>.echotablet-original`. If the launcher repairs or updates the game, run the installer again.
 
 It backs up `config.yaml` and `launcher-mods.json` first. To remove the mod, run `install_nevr_local.bat -Uninstall`
@@ -67,7 +78,8 @@ Needs Visual Studio's C++ tools (x64) and Python 3.
 ```
 build_echotablet.bat                    REM plugin-loader build -> out\EchoTablet.dll
 build_echotablet_nevr.bat               REM nEVR build -> build\nevr\EchoTablet.dll
-python -I tools\make_release.py 1.0.1   REM release zips -> dist\
+build_haptics.bat                       REM haptics only -> out\EchoVR-Haptics.dll, build\nevr\EchoVR-Haptics.dll
+python -I tools\make_release.py 1.0.2   REM the four release zips -> dist\
 ```
 
 Both builds compile `MusicWorker.exe` first and embed it in the DLL. Set `EXTRA=/DECHOCOMBAT_LOG` before
@@ -77,6 +89,10 @@ The nEVR build needs nevr-runtime's plugin SDK, which isn't copied into this rep
 `sdk\include` folder (default `..\..\nevr-runtime\sdk\include`). That build defines `ECHOTABLET_NEVR`: the DLL
 exports `NvrPluginGetInfo`, `NvrPluginGetApiVersion`, `NvrPluginGetCapabilities` and `NvrPluginInit`, and starts
 from `NvrPluginInit` instead of `DllMain`.
+
+`build_haptics.bat` builds `plugin\haptics\haptics_main.cpp` with the haptics code only (`HAPTICS_ONLY`, and
+`HAPTICS_NEVR` for the nEVR one): haptic strength, FOV, desktop eye and their settings page, no tablet. If both
+DLLs end up loaded, the second one leaves the haptics to the first.
 
 ### Tablet pages
 

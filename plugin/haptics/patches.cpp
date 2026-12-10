@@ -116,7 +116,11 @@ static std::wstring OurSettingsPath() {
 
 static std::mutex g_LogMutex;
 static std::wstring g_LogPath;
+#ifdef HAPTICS_ONLY
+static void InitLogPath() { g_LogPath = DllDir() + L"\\EchoVR-Haptics.log"; }        // EchoVR-Haptics.dll
+#else
 static void InitLogPath() { g_LogPath = DllDir() + L"\\EchoTablet-Haptics.log"; }
+#endif
 void LogMessage(const char* fmt, ...) {
     char msg[512];
     va_list args;

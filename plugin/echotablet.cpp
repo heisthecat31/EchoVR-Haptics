@@ -933,7 +933,8 @@ static void start(HMODULE self) {
     if (GetModuleHandleW(L"EchoTabletTrainer.dll")) { log("EchoTabletTrainer.dll is loaded too: EchoTablet stays off"); return; }
     auto nt = reinterpret_cast<IMAGE_NT_HEADERS64 *>(exe + at<unsigned>(exe, 0x3c));
     if (nt->OptionalHeader.SizeOfImage != 35852288 || nt->FileHeader.TimeDateStamp != EXE_TIMESTAMP) { log("not the echovr.exe build we know: off"); return; }
-    InitializeHaptics();                                                       // haptics, FOV, desktop eye
+    if (!GetModuleHandleW(L"EchoVR-Haptics.dll")) InitializeHaptics();         // haptics, FOV, desktop eye
+    else log("EchoVR-Haptics.dll is loaded: its haptics run, EchoTablet's stay off");
     music.attach(self);
     mountPackage();
     DWORD ln = GetModuleFileNameA(self, iniPath, MAX_PATH);                       // <plugins>\EchoTablet.ini
@@ -958,7 +959,7 @@ static void start(HMODULE self) {
 #include <nevr/plugin_interface.h>
 
 NEVR_PLUGIN_API NvrPluginInfo NvrPluginGetInfo(void) {
-    return { "EchoTablet", "Arm tablet MUSIC / TOOLS pages, per-player volume, haptics, FOV and desktop eye", 1, 0, 1 };
+    return { "EchoTablet", "Arm tablet MUSIC / TOOLS pages, per-player volume, haptics, FOV and desktop eye", 1, 0, 2 };
 }
 NEVR_PLUGIN_API uint32_t NvrPluginGetApiVersion(void) { return NEVR_PLUGIN_API_VERSION; }
 NEVR_PLUGIN_API uint32_t NvrPluginGetCapabilities(void) {

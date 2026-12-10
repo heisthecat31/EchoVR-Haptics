@@ -7,7 +7,7 @@ HAPTICS & VIEW settings page (haptic strength, FOV width and height, desktop eye
 Files
   plugins\EchoTablet.dll   the plugin (exports NvrPluginGetInfo / NvrPluginInit)
   plugins\EchoTablet.ini   per-player volume levels (EchoTablet writes it itself)
-  personaldisc\*.dll       Personal Disc v3.0.1's two scripts, for <game>in\win10\scripts (the TOOLS page's
+  personaldisc\*.dll       Personal Disc v3.0.1's two scripts, for <game>\bin\win10\scripts (the TOOLS page's
                            personal disc / goalie need them; install_nevr_local.bat puts them in)
 
 config.yaml entry (install_nevr_local.bat writes it). It must be early, because the plugin mounts the
