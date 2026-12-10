@@ -14,6 +14,10 @@ In each one:
 config.yaml is merged: other sections and other plugins stay; our entry is replaced. Backups are kept.
 An EchoVR-Haptics entry is taken out (turned off in the launcher): it is built into EchoTablet.dll.
 
+Personal Disc v3.0.1 (the tablet's personal disc / goalie need it): its two scripts go into each game copy nEVR
+runs (bin\win10\scripts, found from nevr-install.txt, structure.json and nevr-root.json). The game's own scripts
+are kept beside them as <name>.echotablet-original; -Uninstall puts them back.
+
 Usage (PowerShell), with the pack zip next to this script:
   powershell -ExecutionPolicy Bypass -File install_nevr_local.ps1
   ... -Pack EchoTablet-nevr-<version>.zip -Root <nevr root> -LauncherRoot <launcher nevr folder>
@@ -24,6 +28,7 @@ param(
     [string]$Root = (Join-Path $env:LOCALAPPDATA "nevr\echovr"),
     [string]$LauncherRoot = (Join-Path $env:LOCALAPPDATA "EchoVR_Launcher\nevr"),
     [switch]$Uninstall,
+    [string[]]$GameBin = @(),       # extra game bin\win10 folders (tests, or a nEVR the installer can't find)
     [switch]$IgnoreRunning          # tests only
 )
 $ErrorActionPreference = "Stop"
@@ -67,6 +72,9 @@ if (-not $Uninstall) {
     [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $Pack), $tmp)
     if (-not (Test-Path (Join-Path $tmp "plugins\$Dll"))) { Fail "$Pack has no plugins\${Dll}: not an EchoTablet nEVR pack." }
     $Sha = (Get-FileHash -Algorithm SHA256 (Join-Path $tmp "plugins\$Dll")).Hash.ToLower()
+    foreach ($n in "351c49438bd38225.dll", "38965d90a823f03f.dll") {
+        if (-not (Test-Path (Join-Path $tmp "personaldisc\$n"))) { Fail "$Pack has no personaldisc\${n}: use the full EchoTablet nEVR pack." }
+    }
     $m = Select-String -Path (Join-Path $tmp "README.txt") -Pattern '^EchoTablet (\S+)' -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($m) { $ver = $m.Matches[0].Groups[1].Value }
 }
@@ -156,6 +164,59 @@ function Merge-LauncherMods($dir) {
     [IO.File]::WriteAllText($path, ($o | ConvertTo-Json -Depth 32), $Utf8)
 }
 
+
+# --- Personal Disc v3.0.1 scripts, in each game copy nEVR runs ---
+$PdScripts = [ordered]@{
+    "351c49438bd38225.dll" = "5421de8a34703d9872df0fa3841443eee8a28577fb50461cc5c01e2911bcd911"
+    "38965d90a823f03f.dll" = "deca1e86cd437116a1afab07bcf228274d9d51274b385a92ab7568d346759c75"
+}
+function Sha($path) { if (Test-Path -LiteralPath $path) { (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower() } else { "" } }
+# The game's bin\win10 folders nEVR runs: nevr-install.txt (nEVR started directly), each launcher version's
+# structure.json and the launcher's nevr-root.json, plus -GameBin.
+function Game-Bins {
+    $found = New-Object System.Collections.Generic.List[string]
+    foreach ($b in $GameBin) { $found.Add($b) }
+    $txt = Join-Path $Root "installer\nevr-install.txt"
+    if (Test-Path $txt) { foreach ($l in Get-Content $txt) { if ($l -match '^game_dir=(.+)$') { $found.Add($Matches[1].Trim()) } } }
+    $files = @()
+    if (Test-Path $LauncherRoot) {
+        $files += @(Get-ChildItem $LauncherRoot -Directory | ForEach-Object { Join-Path $_.FullName "structure.json" })
+        $files += Join-Path (Split-Path -Parent $LauncherRoot) "nevr-root.json"
+    }
+    foreach ($f in $files) {
+        if (-not (Test-Path $f)) { continue }
+        try { $o = Get-Content -Raw $f | ConvertFrom-Json } catch { continue }
+        foreach ($k in "bin", "from") { if ($o.PSObject.Properties[$k] -and $o.$k) { $found.Add([string]$o.$k) } }
+    }
+    $seen = @{}
+    foreach ($b in $found) {
+        $full = $b.Replace('/', '\')
+        if (-not (Test-Path (Join-Path $full "echovr.exe"))) { continue }
+        $full = (Resolve-Path $full).Path.TrimEnd('\')
+        if (-not $seen.ContainsKey($full.ToLower())) { $seen[$full.ToLower()] = $true; $full }
+    }
+}
+# Puts the two scripts in (the game's own kept as <name>.echotablet-original), or back out on -Uninstall.
+function Install-PersonalDisc($bin) {
+    $dir = Join-Path $bin "scripts"
+    if (-not (Test-Path $dir)) { return "no scripts folder, skipped" }
+    $done = @()
+    foreach ($n in $PdScripts.Keys) {
+        $live = Join-Path $dir $n
+        $orig = "$live.echotablet-original"
+        if ($Uninstall) {
+            if (Test-Path $orig) { Move-Item -Force $orig $live; $done += "$n restored" }
+            continue
+        }
+        if ((Sha $live) -eq $PdScripts[$n]) { $done += "$n already v3.0.1"; continue }
+        if ((Test-Path $live) -and -not (Test-Path $orig)) { Copy-Item $live $orig }
+        Copy-Item -Force (Join-Path $tmp "personaldisc\$n") $live
+        $done += "$n installed"
+    }
+    if ($done.Count -eq 0) { return "nothing to restore" }
+    return ($done -join ", ")
+}
+
 try {
     foreach ($t in $targets) {
         $plugins = Join-Path $t.Dir "plugins"
@@ -177,6 +238,16 @@ try {
             Write-Host "  plugins\: $Dll (+ $Ini), config.yaml: local plugins on, EchoTablet listed"
             if ($t.Launcher) { Write-Host "  launcher-mods.json: EchoTablet added as a mod from disk (on)" }
             if ($dropped) { Write-Host "  EchoVR-Haptics' entry was taken out: it is built into EchoTablet.dll" }
+        }
+    }
+    $bins = @(Game-Bins)
+    if ($bins.Count -eq 0) { Write-Host "Personal Disc: no nEVR game folder found (pass -GameBin <game>\bin\win10)." -ForegroundColor Yellow }
+    foreach ($b in $bins) {
+        try {
+            $r = Install-PersonalDisc $b
+            Write-Host "Personal Disc v3.0.1 in ${b}: $r" -ForegroundColor Green
+        } catch {
+            Write-Host "Personal Disc v3.0.1 in ${b}: FAILED ($($_.Exception.Message)); run the installer as administrator" -ForegroundColor Yellow
         }
     }
 } finally { if ($tmp) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue } }

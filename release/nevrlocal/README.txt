@@ -19,6 +19,11 @@ In each one:
   launcher-mods.json   (launcher only) EchoTablet added as a mod from disk, turned on: it shows on the launcher's
                        Mods page and the launcher lists it at every start. A backup is kept.
 An EchoVR-Haptics entry is taken out (turned off in the launcher), because it is built into EchoTablet.dll.
+Personal Disc v3.0.1 (the TOOLS page's personal disc and goalie need it) goes into the game copy each nEVR runs:
+  <game>in\win10\scripts   351c49438bd38225.dll and 38965d90a823f03f.dll; the game's own are kept beside them
+                              as <name>.echotablet-original, and -Uninstall puts them back.
+  The game copies are found from nEVR's and the launcher's own records (e.g. C:\EchoVRersions\<version>\...).
+  If the launcher updates or repairs the game, run the installer again.
 Run it again to update to a newer pack (put the new EchoTablet-nevr-<version>.zip next to it).
 
 Use
@@ -37,3 +42,6 @@ Notes
 Files
   install_nevr_local.bat / .ps1   the installer
   EchoTablet-nevr-1.0.0.zip       the pack
+
+Credits
+  Personal Disc v3.0.1 is nmdurkee's Personal Disc Everywhere (github.com/nmdurkee/EchoVR-Personal-Disc-Everywhere).
